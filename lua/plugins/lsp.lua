@@ -75,6 +75,9 @@ return {
     opts = {
       servers = {
         bashls = {}, -- no LazyVim extra configures it
+        -- the kotlin extra still uses fwcd's server, which is deprecated and crashes on Java 21+
+        kotlin_language_server = { enabled = false },
+        kotlin_lsp = {}, -- JetBrains' official server, bundles its own JRE
         yamlls = { on_attach = map_k8s, handlers = k8s_handlers },
         helm_ls = { handlers = k8s_handlers }, -- runs its own yamlls on templates, same catalog misses
         -- LanguageTool grammar/spell checking, German by default. <leader>ut toggles de-DE/en-US.
