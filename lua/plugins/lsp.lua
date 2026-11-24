@@ -56,8 +56,9 @@ local k8s_handlers = {
 }
 
 return {
-  -- used by bashls (shellcheck) and conform (markdown: prettier, typst: typstyle), but no extra installs them
-  { "mason-org/mason.nvim", opts = { ensure_installed = { "shellcheck", "prettier", "typstyle" } } },
+  -- used by bashls (shellcheck), conform (markdown: prettier, typst: typstyle) and nvim-dap-python (debugpy),
+  -- but no extra installs them
+  { "mason-org/mason.nvim", opts = { ensure_installed = { "shellcheck", "prettier", "typstyle", "debugpy" } } },
   {
     "mfussenegger/nvim-jdtls",
     opts = function(_, opts)
