@@ -55,10 +55,26 @@ local k8s_handlers = {
   end,
 }
 
+-- ltex's code actions are client-side commands. "Add to dictionary" writes to the spellfile (same list as zg),
+-- so the word survives restarts. ponytail: disabled rules and hidden false positives last for the session only
+local function ltex_cmd(key)
+  return function(cmd, ctx)
+    local client = assert(vim.lsp.get_client_by_id(ctx.client_id))
+    local arg, s = cmd.arguments[1], client.settings.ltex
+    for lang, items in pairs(arg.words or arg.ruleIds or arg.falsePositives) do
+      s[key] = s[key] or {}
+      s[key][lang] = vim.list_extend(s[key][lang] or {}, items)
+      if key == "dictionary" then
+        vim.tbl_map(vim.cmd.spellgood, items)
+      end
+    end
+    client:notify("workspace/didChangeConfiguration", { settings = client.settings })
+  end
+end
+
 return {
-  -- used by bashls (shellcheck), conform (markdown: prettier, typst: typstyle) and nvim-dap-python (debugpy),
-  -- but no extra installs them
-  { "mason-org/mason.nvim", opts = { ensure_installed = { "shellcheck", "prettier", "typstyle", "debugpy" } } },
+  -- used by conform (markdown: prettier, typst: typstyle) and nvim-dap-python (debugpy), but no extra installs them
+  { "mason-org/mason.nvim", opts = { ensure_installed = { "prettier", "typstyle", "debugpy" } } },
   {
     "mfussenegger/nvim-jdtls",
     opts = function(_, opts)
@@ -75,7 +91,6 @@ return {
     "neovim/nvim-lspconfig",
     opts = {
       servers = {
-        bashls = {}, -- no LazyVim extra configures it
         -- the kotlin extra still uses fwcd's server, which is deprecated and crashes on Java 21+
         kotlin_language_server = { enabled = false },
         kotlin_lsp = {}, -- JetBrains' official server, bundles its own JRE
@@ -87,6 +102,19 @@ return {
             ltex = {
               language = "de-DE",
             },
+          },
+          before_init = function(_, config)
+            local ok, lines = pcall(vim.fn.readfile, vim.o.spellfile)
+            -- skip zw's bad words (word/!) and zug's commented-out lines
+            local words = vim.tbl_filter(function(w)
+              return not w:find("[#/]")
+            end, ok and lines or {})
+            config.settings.ltex.dictionary = { ["de-DE"] = words, ["en-US"] = words }
+          end,
+          commands = {
+            ["_ltex.addToDictionary"] = ltex_cmd("dictionary"),
+            ["_ltex.disableRules"] = ltex_cmd("disabledRules"),
+            ["_ltex.hideFalsePositives"] = ltex_cmd("hiddenFalsePositives"),
           },
         },
       },
